@@ -1,7 +1,7 @@
 package net.kikkirej.alexandria.analyzer.dockerfile.db
 
 import java.io.Serializable
-import javax.persistence.*
+import jakarta.persistence.*
 
 @Entity(name = "analysis")
 class Analysis(@Id var id: Long)
