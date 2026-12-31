@@ -1,19 +1,52 @@
 = dockerfile-analyzer
 
-Component for identifying and analyzing dockerfile in a given directory.
+Component for identifying and analyzing Dockerfiles in a given directory. Kotlin, Boot 4.2.x, Java 25.
 
-Triggered by https://docs.camunda.org/manual/latest/user-guide/ext-client/[external-task-client] following-topics:
+Triggered by https://docs.camunda.org/manual/latest/user-guide/ext-client/[external-task-client] on the following topic:
 
-* *dockerfile-analysis*: identifies and analyzes dockerfiles
+* *dockerfile-analysis*
 
 == Required
-* Spring-Config: Option `alexandria.sharedfolder`
-* Camunda: Business-Key -> used for subfolder name
-* Files in directory: `${alexandria.sharedfolder}\${business-key}`
+
+* Spring config option `alexandria.sharedfolder` (default `/alexandriadata`)
+* Files in directory: `${alexandria.sharedfolder}/${business-key}`
+* Camunda: the business key is the analysis id (used as subfolder name)
+
+== Configuration
+
+Config dir in the config-server: `alexandria-dockerfile-analyzer/application.yml`.
+
+[cols="2,3"]
+|===
+|Key|Meaning
+|`camunda.bpm.client.subscriptions.<topic>.process-definition-key`|bound to `${alexandria.process-definition-key}` (default `alexandria-default`)
+|`alexandria.sharedfolder`|base folder
+|===
 
 == Database
-fills following tables
 
-* docker_file: reference to files
-* docker_image: reference to possible images without tag
-* docker_image_file: relationship information between the previous two.
+Fills the tables
+
+* `docker_file`: reference to files
+* `docker_image`: reference to possible images without tag
+* `docker_image_file`: relationship between the two
+
+Maps `analysis` (read).
+
+== Build, run, test
+
+Needs JDK 25 (the Maven wrapper is included; it is not committed as executable, so call it with `sh`).
+
+[source,bash]
+----
+sh ./mvnw -B -ntp verify        # build and run the tests
+docker build -t dockerfile-analyzer .   # container image (multi-stage build)
+SPRING_CLOUD_CONFIG_URI=http://localhost:8080 SPRING_PROFILES_ACTIVE=config-server \
+  java -jar target/dockerfile-analyzer-*.jar     # run against a config-server
+----
+
+In production the service runs from docker-compose, see the https://github.com/ProjectAlexandria/monorepo-workspace/tree/main/docs/run-guide.md[run guide]. Configuration comes from the
+config-server (`SPRING_CLOUD_CONFIG_URI`, profile `config-server`); without that profile the service starts
+without remote config.
+
+Tests: no automated tests yet (`./mvnw verify` only compiles and packages).
